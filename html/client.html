@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Panel Cliente | EventFlow</title>
+    <meta name="description" content="Explora eventos, compra boletos y administra tus compras en EventFlow." />
+    <link rel="stylesheet" href="../css/styles.css" />
+</head>
+
+<body>
+
+    <!-- Navbar placeholder -->
+    <div id="navbar-root"></div>
+
+    <div class="page-content" id="main-content" style="display:none">
+        <div class="container">
+
+            <!-- ===== EVENTOS ===== -->
+            <div id="eventos" class="section">
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-header-title">Eventos Disponibles 🎪</h1>
+                        <p class="page-header-subtitle">Descubre los próximos eventos y compra tus boletos</p>
+                    </div>
+                    <button class="btn btn-secondary" onclick="loadEventos()">↻ Actualizar</button>
+                </div>
+
+                <div class="filter-bar">
+                    <input class="search-input" type="text" id="evento-search" placeholder="Buscar evento..." />
+                </div>
+
+                <div id="eventos-grid" class="grid-3">
+                    <div class="event-card skeleton" style="height:220px"></div>
+                    <div class="event-card skeleton" style="height:220px"></div>
+                    <div class="event-card skeleton" style="height:220px"></div>
+                </div>
+            </div>
+
+            <!-- ===== DETALLE EVENTO ===== -->
+            <div id="evento-detalle" class="section">
+                <div style="margin-bottom:1.5rem">
+                    <button class="btn btn-secondary btn-sm" onclick="volver()">← Volver a eventos</button>
+                </div>
+
+                <div id="detalle-header" class="card mb-3">
+                    <div class="event-card-header"
+                        style="border-radius:var(--radius-lg) var(--radius-lg) 0 0;padding:2rem">
+                        <h1 class="event-card-title" id="detalle-nombre" style="font-size:1.5rem"></h1>
+                        <p class="event-card-date" id="detalle-fecha" style="font-size:0.95rem"></p>
+                    </div>
+                    <div class="card-body">
+                        <div style="display:flex;gap:2rem;flex-wrap:wrap">
+                            <div class="event-meta">📅 <span id="detalle-fecha-full"></span></div>
+                            <div class="event-meta">👥 Capacidad: <strong id="detalle-capacidad"></strong></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="page-header">
+                    <div>
+                        <h2 class="page-header-title">Tipos de Boletos 🎫</h2>
+                        <p class="page-header-subtitle">Selecciona el tipo y cantidad de boletos que deseas</p>
+                    </div>
+                </div>
+
+                <div id="tipos-table" class="table-wrapper">
+                    <div class="empty-state">
+                        <div class="empty-icon">🔄</div>
+                        <p>Cargando tipos de boletos...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== CARRITO ===== -->
+            <div id="carrito" class="section">
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-header-title">Carrito de Compras 🛒</h1>
+                        <p class="page-header-subtitle">Revisa tus boletos seleccionados antes de confirmar</p>
+                    </div>
+                    <button class="btn btn-secondary" onclick="showSection('eventos', SECTIONS); loadEventos()">+
+                        Agregar más</button>
+                </div>
+
+                <div class="grid-2" style="align-items:start">
+                    <div>
+                        <div id="cart-items">
+                            <div class="empty-state">
+                                <div class="empty-icon">🛒</div>
+                                <p>Tu carrito está vacío</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="cart-summary">
+                        <h3 style="margin-bottom:1rem;font-weight:700">Resumen de Compra</h3>
+                        <div id="cart-summary-items"></div>
+                        <hr class="cart-divider" />
+                        <div class="cart-total-row">
+                            <span class="cart-total-label fw-bold">Total:</span>
+                            <span class="cart-grand-total" id="cart-total">$0.00</span>
+                        </div>
+                        <br />
+                        <button class="btn btn-success btn-full btn-lg" id="btn-checkout" onclick="checkout()" disabled>
+                            <span id="checkout-spinner" style="display:none">⏳</span>
+                            ✓ Confirmar Compra
+                        </button>
+                        <button class="btn btn-secondary btn-full mt-2" onclick="clearCart()">🗑️ Vaciar
+                            Carrito</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== MIS COMPRAS ===== -->
+            <div id="miscompras" class="section">
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-header-title">Mis Compras 📋</h1>
+                        <p class="page-header-subtitle">Historial de todas tus compras</p>
+                    </div>
+                    <button class="btn btn-secondary" onclick="loadMisCompras()">↻ Actualizar</button>
+                </div>
+
+                <div class="filter-bar">
+                    <input class="search-input" type="text" id="miscompras-search" placeholder="Buscar compra..." />
+                    <input type="date" class="form-input" id="miscompras-desde" style="max-width:160px" />
+                    <input type="date" class="form-input" id="miscompras-hasta" style="max-width:160px" />
+                    <button class="btn btn-secondary btn-sm" onclick="filterMisCompras()">Filtrar</button>
+                    <button class="btn btn-secondary btn-sm" onclick="clearMisComprasFilter()">Limpiar</button>
+                </div>
+
+                <div class="table-wrapper">
+                    <div id="miscompras-table">
+                        <div class="empty-state">
+                            <div class="empty-icon">🔄</div>
+                            <p>Cargando tus compras...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div><!-- /container -->
+    </div><!-- /page-content -->
+
+    <!-- ===== MODAL: EDITAR COMPRA ===== -->
+    <div class="modal" id="modal-editar-compra">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 class="modal-title">Modificar Compra</h2>
+                <button class="modal-close" onclick="Modal.close('modal-editar-compra')">✕</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="edit-compra-id" />
+                <input type="hidden" id="edit-compra-tipo-id" />
+                <input type="hidden" id="edit-compra-max" />
+
+                <div class="alert alert-info" id="edit-compra-info" style="margin-bottom:1rem"></div>
+
+                <div class="form-group">
+                    <label class="form-label" for="edit-cantidad">Nueva Cantidad <span class="required">*</span></label>
+                    <input class="form-input" type="number" id="edit-cantidad" min="1" placeholder="1" />
+                    <span class="field-error" id="edit-cantidad-error"></span>
+                    <span class="form-hint" id="edit-disponibles-hint"></span>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Nuevo Total Estimado</label>
+                    <div class="price-tag" id="edit-total-preview" style="font-size:1rem;padding:0.5rem 1rem">$0.00
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="Modal.close('modal-editar-compra')">Cancelar</button>
+                <button class="btn btn-primary" id="btn-save-compra" onclick="saveEditCompra()">
+                    <span id="save-compra-spinner" style="display:none">⏳</span> Guardar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/utils.js"></script>
+    <script>
+        // =============================================
+        // CLIENT PANEL - EventFlow
+        // =============================================
+
+        const SECTIONS = ['eventos', 'evento-detalle', 'carrito', 'miscompras'];
+
+        let allEventos = [];
+        let allTipos = [];
+        let allMisCompras = [];
+        let currentEventoId = null;
+        let editPrecio = 0;
+
+        // ---------- Init ----------
+        (function init() {
+            if (!Auth.checkSession()) return;
+            const role = Auth.getRole();
+            // Allow both ADMIN and CLIENTE to access (in case admin wants to browse)
+
+            document.getElementById('navbar-root').innerHTML = buildNav(role);
+
+            document.querySelectorAll('.nav-link[data-section]').forEach(link => {
+                link.addEventListener('click', e => {
+                    e.preventDefault();
+                    const sec = link.dataset.section;
+                    showSection(sec, SECTIONS);
+                    if (sec === 'eventos') loadEventos();
+                    else if (sec === 'carrito') renderCart();
+                    else if (sec === 'miscompras') loadMisCompras();
+                    document.getElementById('nav-links').classList.remove('open');
+                });
+            });
+
+            document.getElementById('main-content').style.display = 'block';
+
+            showSection('eventos', SECTIONS);
+            loadEventos();
+
+            document.getElementById('evento-search').addEventListener('input', filterEventos);
+            document.getElementById('miscompras-search').addEventListener('input', filterMisCompras);
+
+            // Cart badge update
+            updateCartBadge();
+        })();
+
+        function updateCartBadge() {
+            const count = Cart.count();
+            const link = document.querySelector('.nav-link[data-section="carrito"]');
+            if (link) {
+                link.innerHTML = `🛒 Carrito${count > 0 ? ` <span class="badge badge-primary" style="margin-left:4px">${count}</span>` : ''}`;
+            }
+        }
+
+        function volver() {
+            showSection('eventos', SECTIONS);
+        }
+
+        // ---------- Eventos ----------
+        async function loadEventos() {
+            document.getElementById('eventos-grid').innerHTML = [1, 2, 3].map(() =>
+                '<div class="event-card skeleton" style="height:220px"></div>'
+            ).join('');
+
+            try {
+                const [eventos, tipos] = await Promise.all([
+                    API.eventos.getAll(),
+                    API.tipoBoletos.getAll()
+                ]);
+                allEventos = (eventos || []).filter(ev => new Date(ev.fechaEvento) > new Date());
+                allTipos = tipos || [];
+                renderEventosGrid(allEventos);
+            } catch (err) {
+                Toast.error('Error al cargar eventos: ' + err.message);
+                document.getElementById('eventos-grid').innerHTML =
+                    '<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">⚠️</div><p>' + err.message + '</p></div>';
+            }
+        }
+
+        function renderEventosGrid(data) {
+            if (!data.length) {
+                document.getElementById('eventos-grid').innerHTML =
+                    '<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">📭</div><p>No hay eventos próximos disponibles</p></div>';
+                return;
+            }
+            document.getElementById('eventos-grid').innerHTML = data.map(ev => {
+                const tipos = allTipos.filter(t => t.eventoId === ev.id || t.evento?.id === ev.id);
+                const minPrecio = tipos.length ? Math.min(...tipos.map(t => t.precio)) : null;
+                return `
+      <div class="event-card">
+        <div class="event-card-header">
+          <h3 class="event-card-title">${ev.nombreEvento}</h3>
+          <p class="event-card-date">📅 ${Format.datetime(ev.fechaEvento)}</p>
+        </div>
+        <div class="event-card-body">
+          <div class="event-meta">👥 Capacidad: <strong>${ev.capacidadMaxima?.toLocaleString()}</strong></div>
+          ${minPrecio !== null ? `<div class="event-meta">💰 Desde: <span class="price-tag">${Format.currency(minPrecio)}</span></div>` : ''}
+          <div class="event-meta">🎫 ${tipos.length} tipo(s) de boleto</div>
+          <br/>
+          <button class="btn btn-primary btn-full" onclick="verDetalle(${ev.id})">
+            🎟️ Ver Boletos
+          </button>
+        </div>
+      </div>
+    `;
+            }).join('');
+        }
+
+        function filterEventos() {
+            const q = document.getElementById('evento-search').value.toLowerCase();
+            renderEventosGrid(allEventos.filter(ev => ev.nombreEvento?.toLowerCase().includes(q)));
+        }
+
+        // ---------- Detalle Evento ----------
+        async function verDetalle(eventoId) {
+            currentEventoId = eventoId;
+            showSection('evento-detalle', SECTIONS);
+
+            const ev = allEventos.find(e => e.id === eventoId);
+            if (ev) {
+                document.getElementById('detalle-nombre').textContent = ev.nombreEvento;
+                document.getElementById('detalle-fecha').textContent = Format.datetime(ev.fechaEvento);
+                document.getElementById('detalle-fecha-full').textContent = Format.datetime(ev.fechaEvento);
+                document.getElementById('detalle-capacidad').textContent = ev.capacidadMaxima?.toLocaleString();
+            }
+
+            document.getElementById('tipos-table').innerHTML = '<div class="empty-state"><div class="empty-icon">🔄</div><p>Cargando...</p></div>';
+
+            try {
+                const tipos = allTipos.filter(t => t.eventoId === eventoId || t.evento?.id === eventoId);
+                if (!tipos.length) {
+                    document.getElementById('tipos-table').innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><p>No hay tipos de boletos para este evento</p></div>';
+                    return;
+                }
+
+                const rows = tipos.map(t => {
+                    const disponible = t.boletosDisponibles > 0;
+                    return `<tr>
+        <td data-label="Tipo"><strong>${t.nombreTipo}</strong></td>
+        <td data-label="Precio"><span class="price-tag">${Format.currency(t.precio)}</span></td>
+        <td data-label="Disponibles">
+          <span class="badge ${disponible ? 'badge-success' : 'badge-danger'}">
+            ${t.boletosDisponibles} ${disponible ? 'disponibles' : 'Agotado'}
+          </span>
+        </td>
+        <td data-label="Cantidad" style="width:120px">
+          <input type="number" class="form-input" id="qty-${t.id}" min="1" max="${t.boletosDisponibles}"
+                 value="1" style="text-align:center" ${!disponible ? 'disabled' : ''}/>
+        </td>
+        <td data-label="Acción">
+          <button class="btn btn-primary btn-sm" onclick="agregarAlCarrito(${t.id}, '${ev ? ev.nombreEvento : ''}')"
+                  ${!disponible ? 'disabled' : ''}>
+            🛒 Agregar
+          </button>
+        </td>
+      </tr>`;
+                }).join('');
+
+                document.getElementById('tipos-table').innerHTML = `
+      <table class="data-table">
+        <thead><tr><th>Tipo</th><th>Precio</th><th>Disponibles</th><th>Cantidad</th><th>Acción</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+            } catch (err) {
+                Toast.error('Error: ' + err.message);
+            }
+        }
+
+        function agregarAlCarrito(tipoBoletoId, eventoNombre) {
+            const tipo = allTipos.find(t => t.id === tipoBoletoId);
+            if (!tipo) return;
+
+            const qtyInput = document.getElementById(`qty-${tipoBoletoId}`);
+            const cantidad = parseInt(qtyInput?.value) || 1;
+
+            if (!Validate.range(cantidad, 1, tipo.boletosDisponibles)) {
+                Toast.warning(`Cantidad inválida. Disponibles: ${tipo.boletosDisponibles}`);
+                return;
+            }
+
+            Cart.add(tipo, cantidad, eventoNombre);
+            Toast.success(`✓ ${cantidad} × ${tipo.nombreTipo} agregado al carrito`);
+            updateCartBadge();
+        }
+
+        // ---------- Carrito ----------
+        function renderCart() {
+            const items = Cart.get();
+            const total = Cart.getTotal();
+            const btn = document.getElementById('btn-checkout');
+
+            if (!items.length) {
+                document.getElementById('cart-items').innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">🛒</div>
+        <p>Tu carrito está vacío</p>
+        <button class="btn btn-primary mt-2" onclick="showSection('eventos', SECTIONS); loadEventos()">
+          🎪 Explorar Eventos
+        </button>
+      </div>`;
+                document.getElementById('cart-summary-items').innerHTML = '';
+                document.getElementById('cart-total').textContent = '$0.00';
+                btn.disabled = true;
+                return;
+            }
+
+            document.getElementById('cart-items').innerHTML = items.map(item => `
+    <div class="cart-item">
+      <div class="cart-item-info">
+        <div class="cart-item-name">${item.nombreTipo}</div>
+        <div class="cart-item-meta">
+          📍 ${item.eventoNombre} &bull;
+          ${Format.currency(item.precio)} × ${item.cantidad} unidad(es)
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:0.75rem">
+        <span class="cart-item-subtotal">${Format.currency(item.precio * item.cantidad)}</span>
+        <button class="btn btn-sm btn-danger btn-icon" onclick="removeFromCart(${item.tipoBoletoId})">✕</button>
+      </div>
+    </div>
+  `).join('');
+
+            document.getElementById('cart-summary-items').innerHTML = items.map(item => `
+    <div class="cart-total-row">
+      <span class="cart-total-label">${item.nombreTipo} ×${item.cantidad}</span>
+      <span class="cart-total-value">${Format.currency(item.precio * item.cantidad)}</span>
+    </div>
+  `).join('');
+
+            document.getElementById('cart-total').textContent = Format.currency(total);
+            btn.disabled = false;
+        }
+
+        function removeFromCart(tipoBoletoId) {
+            Cart.remove(tipoBoletoId);
+            Toast.info('Boleto eliminado del carrito');
+            renderCart();
+            updateCartBadge();
+        }
+
+        function clearCart() {
+            Cart.clear();
+            renderCart();
+            updateCartBadge();
+            Toast.info('Carrito vaciado');
+        }
+
+        async function checkout() {
+            const items = Cart.get();
+            if (!items.length) { Toast.warning('El carrito está vacío'); return; }
+
+            const ok = await confirmDialog(`¿Confirmar la compra de <strong>${items.length} tipo(s) de boleto</strong> por un total de <strong>${Format.currency(Cart.getTotal())}</strong>?`);
+            if (!ok) return;
+
+            const btn = document.getElementById('btn-checkout');
+            const spinner = document.getElementById('checkout-spinner');
+            btn.disabled = true; spinner.style.display = 'inline';
+
+            Loader.show();
+            let success = 0, failed = 0;
+
+            for (const item of items) {
+                try {
+                    await API.compras.create({
+                        cantidad: item.cantidad,
+                        tipoBoletoId: item.tipoBoletoId
+                    });
+                    success++;
+                } catch (err) {
+                    failed++;
+                    Toast.error(`Error comprando ${item.nombreTipo}: ${err.message}`);
+                }
+            }
+
+            Loader.hide();
+            btn.disabled = false; spinner.style.display = 'none';
+
+            if (success > 0) {
+                Cart.clear();
+                updateCartBadge();
+                Toast.success(`✓ ${success} compra(s) realizadas exitosamente!`);
+
+                // Reload ticket data to reflect new availability
+                try {
+                    allTipos = await API.tipoBoletos.getAll() || [];
+                } catch (e) { }
+
+                // Go to purchase history
+                setTimeout(() => {
+                    showSection('miscompras', SECTIONS);
+                    loadMisCompras();
+                }, 800);
+            }
+        }
+
+        // ---------- Mis Compras ----------
+        async function loadMisCompras() {
+            document.getElementById('miscompras-table').innerHTML = '<div class="empty-state"><div class="empty-icon">🔄</div><p>Cargando tus compras...</p></div>';
+            try {
+                const [compras, tipos, eventos] = await Promise.all([
+                    API.compras.getAll(),
+                    API.tipoBoletos.getAll(),
+                    API.eventos.getAll()
+                ]);
+                allMisCompras = compras || [];
+                allTipos = tipos || [];
+                allEventos = eventos || [];
+                renderMisComprasTable(allMisCompras);
+            } catch (err) {
+                Toast.error('Error al cargar compras: ' + err.message);
+            }
+        }
+
+        function renderMisComprasTable(data) {
+            if (!data.length) {
+                document.getElementById('miscompras-table').innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">📭</div>
+        <p>No has realizado ninguna compra todavía</p>
+        <button class="btn btn-primary mt-2" onclick="showSection('eventos', SECTIONS); loadEventos()">
+          🎪 Explorar Eventos
+        </button>
+      </div>`;
+                return;
+            }
+
+            const rows = data.map(c => {
+                const tipo = allTipos.find(t => t.id === c.tipoBoletoId || t.id === c.tipoBoleto?.id);
+                const eventoId = tipo?.eventoId || tipo?.evento?.id;
+                const evento = eventoId ? allEventos.find(ev => ev.id === eventoId) : null;
+                const facturaBtn = c.facturaUrl
+                    ? `<a href="${c.facturaUrl}" target="_blank" class="btn btn-sm btn-outline-sm">📄 Ver Factura</a>`
+                    : `<span class="badge badge-warning">Generando...</span>`;
+                return `<tr>
+      <td data-label="ID">#${c.id}</td>
+      <td data-label="Evento">${evento ? evento.nombreEvento : '-'}</td>
+      <td data-label="Tipo">${tipo ? `<strong>${tipo.nombreTipo}</strong>` : '-'}</td>
+      <td data-label="Cantidad"><span class="badge badge-primary">${c.cantidad}</span></td>
+      <td data-label="Total"><span class="price-tag">${Format.currency(c.compraTotal)}</span></td>
+      <td data-label="Fecha">${Format.datetime(c.fechaDeCompra)}</td>
+      <td data-label="Factura">${facturaBtn}</td>
+      <td data-label="Acciones" class="actions-cell">
+        <button class="btn btn-sm btn-secondary" onclick='openEditCompra(${JSON.stringify(c)})'>✏️ Modificar</button>
+        <button class="btn btn-sm btn-danger" onclick="cancelarCompra(${c.id})">✕ Cancelar</button>
+      </td>
+    </tr>`;
+            }).join('');
+
+            document.getElementById('miscompras-table').innerHTML = `
+    <table class="data-table">
+      <thead><tr><th>ID</th><th>Evento</th><th>Tipo</th><th>Cantidad</th><th>Total</th><th>Fecha</th><th>Factura</th><th>Acciones</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+        }
+
+        function filterMisCompras() {
+            const q = document.getElementById('miscompras-search').value.toLowerCase();
+            const desde = document.getElementById('miscompras-desde').value;
+            const hasta = document.getElementById('miscompras-hasta').value;
+
+            const filtered = allMisCompras.filter(c => {
+                const tipo = allTipos.find(t => t.id === c.tipoBoletoId);
+                const eventoId = tipo?.eventoId;
+                const evento = eventoId ? allEventos.find(ev => ev.id === eventoId) : null;
+                const matchQ = !q ||
+                    String(c.id).includes(q) ||
+                    (tipo && tipo.nombreTipo.toLowerCase().includes(q)) ||
+                    (evento && evento.nombreEvento.toLowerCase().includes(q));
+                const fecha = new Date(c.fechaDeCompra);
+                const matchDesde = !desde || fecha >= new Date(desde);
+                const matchHasta = !hasta || fecha <= new Date(hasta + 'T23:59:59');
+                return matchQ && matchDesde && matchHasta;
+            });
+            renderMisComprasTable(filtered);
+        }
+
+        function clearMisComprasFilter() {
+            document.getElementById('miscompras-search').value = '';
+            document.getElementById('miscompras-desde').value = '';
+            document.getElementById('miscompras-hasta').value = '';
+            renderMisComprasTable(allMisCompras);
+        }
+
+        function openEditCompra(compra) {
+            const tipo = allTipos.find(t => t.id === compra.tipoBoletoId || t.id === compra.tipoBoleto?.id);
+            editPrecio = tipo ? tipo.precio : (compra.compraTotal / compra.cantidad);
+            const maxDisponibles = tipo ? tipo.boletosDisponibles + compra.cantidad : compra.cantidad;
+
+            document.getElementById('edit-compra-id').value = compra.id;
+            document.getElementById('edit-compra-tipo-id').value = compra.tipoBoletoId || tipo?.id || '';
+            document.getElementById('edit-compra-max').value = maxDisponibles;
+            document.getElementById('edit-cantidad').value = compra.cantidad;
+            document.getElementById('edit-cantidad').max = maxDisponibles;
+            document.getElementById('edit-compra-info').innerHTML =
+                `Tipo: <strong>${tipo ? tipo.nombreTipo : '-'}</strong> &bull; Precio unitario: <strong>${Format.currency(editPrecio)}</strong>`;
+            document.getElementById('edit-disponibles-hint').textContent = `Máximo disponible: ${maxDisponibles}`;
+            document.getElementById('edit-total-preview').textContent = Format.currency(editPrecio * compra.cantidad);
+            Validate.clearErrors();
+            Modal.open('modal-editar-compra');
+        }
+
+        document.getElementById('edit-cantidad').addEventListener('input', function () {
+            const val = parseInt(this.value) || 0;
+            document.getElementById('edit-total-preview').textContent = Format.currency(editPrecio * val);
+        });
+
+        async function saveEditCompra() {
+            const id = document.getElementById('edit-compra-id').value;
+            const tipoId = document.getElementById('edit-compra-tipo-id').value;
+            const max = parseInt(document.getElementById('edit-compra-max').value) || 999;
+            const cantidad = parseInt(document.getElementById('edit-cantidad').value);
+
+            if (!cantidad || cantidad < 1) {
+                Validate.showErrors({ 'edit-cantidad': 'La cantidad debe ser al menos 1' });
+                return;
+            }
+            if (cantidad > max) {
+                Validate.showErrors({ 'edit-cantidad': `Máximo disponible: ${max}` });
+                return;
+            }
+
+            const btn = document.getElementById('btn-save-compra');
+            const spinner = document.getElementById('save-compra-spinner');
+            btn.disabled = true; spinner.style.display = 'inline';
+
+            try {
+                await API.compras.update(id, { cantidad, tipoBoletoId: parseInt(tipoId) });
+                Toast.success('Compra actualizada exitosamente');
+                Modal.close('modal-editar-compra');
+                await loadMisCompras();
+            } catch (err) {
+                Toast.error('Error: ' + err.message);
+            } finally {
+                btn.disabled = false; spinner.style.display = 'none';
+            }
+        }
+
+        async function cancelarCompra(id) {
+            const ok = await confirmDialog('¿Cancelar esta compra? Esta acción no se puede deshacer.');
+            if (!ok) return;
+            Loader.show();
+            try {
+                await API.compras.delete(id);
+                Toast.success('Compra cancelada exitosamente');
+                await loadMisCompras();
+            } catch (err) {
+                Toast.error('Error al cancelar: ' + err.message);
+            } finally {
+                Loader.hide();
+            }
+        }
+
+        // Show cart when nav clicked
+        document.querySelector && document.addEventListener('click', e => {
+            const link = e.target.closest('.nav-link[data-section="carrito"]');
+            if (link) renderCart();
+        });
+
+        // Close modals on backdrop click
+        document.querySelectorAll('.modal').forEach(m => {
+            m.addEventListener('click', e => { if (e.target === m) Modal.closeAll(); });
+        });
+    </script>
+</body>
+
+</html>

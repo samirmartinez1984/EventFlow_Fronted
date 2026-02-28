@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Panel Administrador | EventFlow</title>
+    <meta name="description"
+        content="Panel de administración de EventFlow - gestiona eventos, tipos de boletos y compras." />
+    <link rel="stylesheet" href="../css/styles.css" />
+</head>
+
+<body>
+
+    <!-- Navbar placeholder -->
+    <div id="navbar-root"></div>
+
+    <div class="page-content" id="main-content" style="display:none">
+        <div class="container">
+
+            <!-- ===== DASHBOARD ===== -->
+            <div id="dashboard" class="section">
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-header-title">Dashboard 📊</h1>
+                        <p class="page-header-subtitle">Resumen general de la plataforma</p>
+                    </div>
+                    <button class="btn btn-secondary" onclick="loadDashboard()">↻ Actualizar</button>
+                </div>
+
+                <div class="grid-4" id="stats-grid">
+                    <div class="stat-card skeleton" style="height:140px"></div>
+                    <div class="stat-card skeleton" style="height:140px"></div>
+                    <div class="stat-card skeleton" style="height:140px"></div>
+                    <div class="stat-card skeleton" style="height:140px"></div>
+                </div>
+
+                <div class="grid-2 mt-3">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">🎪 Eventos Recientes</h3>
+                            <a href="#" onclick="showSection('eventos', SECTIONS)" class="btn btn-sm btn-outline">Ver
+                                todos</a>
+                        </div>
+                        <div class="card-body" id="recent-events">
+                            <div class="empty-state">
+                                <div class="empty-icon">🔄</div>
+                                <p>Cargando...</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">🛒 Compras Recientes</h3>
+                            <a href="#" onclick="showSection('compras', SECTIONS)" class="btn btn-sm btn-outline">Ver
+                                todas</a>
+                        </div>
+                        <div class="card-body" id="recent-compras">
+                            <div class="empty-state">
+                                <div class="empty-icon">🔄</div>
+                                <p>Cargando...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== EVENTOS ===== -->
+            <div id="eventos" class="section">
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-header-title">Gestión de Eventos 🎪</h1>
+                        <p class="page-header-subtitle">Crea, edita y elimina eventos</p>
+                    </div>
+                    <div class="page-header-actions">
+                        <button class="btn btn-primary" onclick="openCreateEvento()">+ Nuevo Evento</button>
+                    </div>
+                </div>
+
+                <div class="filter-bar">
+                    <input class="search-input" type="text" id="evento-search" placeholder="Buscar por nombre..." />
+                </div>
+
+                <div class="table-wrapper">
+                    <div id="eventos-table">
+                        <div class="empty-state">
+                            <div class="empty-icon">🔄</div>
+                            <p>Cargando eventos...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== TIPOS DE BOLETOS ===== -->
+            <div id="tipoboletos" class="section">
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-header-title">Tipos de Boletos 🎫</h1>
+                        <p class="page-header-subtitle">Gestiona los tipos de boletos por evento</p>
+                    </div>
+                    <div class="page-header-actions">
+                        <button class="btn btn-primary" onclick="openCreateTipo()">+ Nuevo Tipo</button>
+                    </div>
+                </div>
+
+                <div class="filter-bar">
+                    <input class="search-input" type="text" id="tipo-search" placeholder="Buscar tipo de boleto..." />
+                    <select class="form-input" id="tipo-evento-filter" style="max-width:220px">
+                        <option value="">Todos los eventos</option>
+                    </select>
+                </div>
+
+                <div class="table-wrapper">
+                    <div id="tipoboletos-table">
+                        <div class="empty-state">
+                            <div class="empty-icon">🔄</div>
+                            <p>Cargando tipos de boletos...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== COMPRAS ===== -->
+            <div id="compras" class="section">
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-header-title">Gestión de Compras 🛒</h1>
+                        <p class="page-header-subtitle">Todas las compras realizadas en la plataforma</p>
+                    </div>
+                    <button class="btn btn-secondary" onclick="loadCompras()">↻ Actualizar</button>
+                </div>
+
+                <div class="filter-bar">
+                    <input class="search-input" type="text" id="compra-search" placeholder="Buscar compra..." />
+                    <input type="date" class="form-input" id="compra-desde" style="max-width:160px"
+                        placeholder="Desde" />
+                    <input type="date" class="form-input" id="compra-hasta" style="max-width:160px"
+                        placeholder="Hasta" />
+                    <button class="btn btn-secondary btn-sm" onclick="filterCompras()">Filtrar</button>
+                    <button class="btn btn-secondary btn-sm" onclick="clearCompraFilter()">Limpiar</button>
+                </div>
+
+                <div class="table-wrapper">
+                    <div id="compras-table">
+                        <div class="empty-state">
+                            <div class="empty-icon">🔄</div>
+                            <p>Cargando compras...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div><!-- /container -->
+    </div><!-- /page-content -->
+
+    <!-- ===== MODAL: CREAR/EDITAR EVENTO ===== -->
+    <div class="modal" id="modal-evento">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 class="modal-title" id="modal-evento-title">Nuevo Evento</h2>
+                <button class="modal-close" onclick="Modal.close('modal-evento')">✕</button>
+            </div>
+            <div class="modal-body">
+                <form id="form-evento" novalidate>
+                    <input type="hidden" id="evento-id" />
+                    <div class="form-group">
+                        <label class="form-label" for="evt-nombre">Nombre del Evento <span
+                                class="required">*</span></label>
+                        <input class="form-input" type="text" id="evt-nombre"
+                            placeholder="Ej: Concierto de Rock 2026" />
+                        <span class="field-error" id="evt-nombre-error"></span>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="evt-fecha">Fecha y Hora <span class="required">*</span></label>
+                        <input class="form-input" type="datetime-local" id="evt-fecha" min="" />
+                        <span class="field-error" id="evt-fecha-error"></span>
+                        <span class="form-hint">Debe ser una fecha futura</span>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="evt-capacidad">Capacidad Máxima <span
+                                class="required">*</span></label>
+                        <input class="form-input" type="number" id="evt-capacidad" placeholder="1 - 10000" min="1"
+                            max="10000" />
+                        <span class="field-error" id="evt-capacidad-error"></span>
+                        <span class="form-hint">Entre 1 y 10,000 personas</span>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="Modal.close('modal-evento')">Cancelar</button>
+                <button class="btn btn-primary" id="btn-save-evento" onclick="saveEvento()">
+                    <span id="save-evento-spinner" style="display:none">⏳</span> Guardar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== MODAL: CREAR/EDITAR TIPO BOLETO ===== -->
+    <div class="modal" id="modal-tipo">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 class="modal-title" id="modal-tipo-title">Nuevo Tipo de Boleto</h2>
+                <button class="modal-close" onclick="Modal.close('modal-tipo')">✕</button>
+            </div>
+            <div class="modal-body">
+                <form id="form-tipo" novalidate>
+                    <input type="hidden" id="tipo-id" />
+                    <div class="form-group">
+                        <label class="form-label" for="tipo-nombre">Nombre del Tipo <span
+                                class="required">*</span></label>
+                        <input class="form-input" type="text" id="tipo-nombre"
+                            placeholder="Ej: VIP, General, Estudiante" />
+                        <span class="field-error" id="tipo-nombre-error"></span>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="tipo-precio">Precio (USD) <span
+                                    class="required">*</span></label>
+                            <input class="form-input" type="number" id="tipo-precio" placeholder="0.00" min="0.01"
+                                step="0.01" />
+                            <span class="field-error" id="tipo-precio-error"></span>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="tipo-disponibles">Boletos Disponibles <span
+                                    class="required">*</span></label>
+                            <input class="form-input" type="number" id="tipo-disponibles" placeholder="1" min="1" />
+                            <span class="field-error" id="tipo-disponibles-error"></span>
+                        </div>
+                    </div>
+                    <div class="form-group" id="tipo-evento-group">
+                        <label class="form-label" for="tipo-evento-id">Evento <span class="required">*</span></label>
+                        <select class="form-input" id="tipo-evento-id">
+                            <option value="">Selecciona un evento...</option>
+                        </select>
+                        <span class="field-error" id="tipo-evento-id-error"></span>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="Modal.close('modal-tipo')">Cancelar</button>
+                <button class="btn btn-primary" id="btn-save-tipo" onclick="saveTipo()">
+                    <span id="save-tipo-spinner" style="display:none">⏳</span> Guardar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/utils.js"></script>
+    <script>
+        // =============================================
+        // ADMIN PANEL - EventFlow
+        // =============================================
+
+        const SECTIONS = ['dashboard', 'eventos', 'tipoboletos', 'compras'];
+
+        // ---------- State ----------
+        let allEventos = [];
+        let allTipos = [];
+        let allCompras = [];
+
+        // ---------- Init ----------
+        (function init() {
+            if (!Auth.requireRole('ADMIN')) return;
+
+            // Build navbar
+            document.getElementById('navbar-root').innerHTML = buildNav('ADMIN');
+
+            // Nav link clicks
+            document.querySelectorAll('.nav-link[data-section]').forEach(link => {
+                link.addEventListener('click', e => {
+                    e.preventDefault();
+                    const sec = link.dataset.section;
+                    showSection(sec, SECTIONS);
+                    loadSection(sec);
+                    // Close mobile menu
+                    document.getElementById('nav-links').classList.remove('open');
+                });
+            });
+
+            document.getElementById('main-content').style.display = 'block';
+
+            // Default section
+            showSection('dashboard', SECTIONS);
+            loadDashboard();
+
+            // Set min date for event modal
+            const now = new Date();
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+            document.getElementById('evt-fecha').min = now.toISOString().slice(0, 16);
+
+            // Search inputs
+            document.getElementById('evento-search').addEventListener('input', filterEventos);
+            document.getElementById('tipo-search').addEventListener('input', filterTipos);
+            document.getElementById('tipo-evento-filter').addEventListener('change', filterTipos);
+            document.getElementById('compra-search').addEventListener('input', filterCompras);
+        })();
+
+        function loadSection(section) {
+            if (section === 'dashboard') loadDashboard();
+            else if (section === 'eventos') loadEventos();
+            else if (section === 'tipoboletos') loadTipos();
+            else if (section === 'compras') loadCompras();
+        }
+
+        // ---------- Dashboard ----------
+        async function loadDashboard() {
+            try {
+                const [eventos, tipos, compras] = await Promise.all([
+                    API.eventos.getAll(),
+                    API.tipoBoletos.getAll(),
+                    API.compras.getAll()
+                ]);
+
+                allEventos = eventos || [];
+                allTipos = tipos || [];
+                allCompras = compras || [];
+
+                const ingresos = allCompras.reduce((s, c) => s + (parseFloat(c.compraTotal) || 0), 0);
+
+                document.getElementById('stats-grid').innerHTML = `
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-blue">🎪</div>
+        <div class="stat-value">${allEventos.length}</div>
+        <div class="stat-label">Eventos Totales</div>
+        <div class="stat-bg">🎪</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-cyan">🎫</div>
+        <div class="stat-value">${allTipos.length}</div>
+        <div class="stat-label">Tipos de Boletos</div>
+        <div class="stat-bg">🎫</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-green">🛒</div>
+        <div class="stat-value">${allCompras.length}</div>
+        <div class="stat-label">Compras Realizadas</div>
+        <div class="stat-bg">🛒</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-orange">💰</div>
+        <div class="stat-value">${Format.currency(ingresos)}</div>
+        <div class="stat-label">Ingresos Totales</div>
+        <div class="stat-bg">💰</div>
+      </div>
+    `;
+
+                // Recent events list
+                const recentEvts = allEventos.slice(0, 5);
+                document.getElementById('recent-events').innerHTML = recentEvts.length
+                    ? recentEvts.map(ev => `
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:0.75rem 0;border-bottom:1px solid var(--border)">
+            <div>
+              <div class="fw-bold" style="font-size:0.875rem">${ev.nombreEvento}</div>
+              <div class="text-muted" style="font-size:0.78rem">${Format.datetime(ev.fechaEvento)}</div>
+            </div>
+            <span class="badge badge-primary">${ev.capacidadMaxima} cap.</span>
+          </div>
+        `).join('')
+                    : '<div class="empty-state"><div class="empty-icon">📭</div><p>No hay eventos</p></div>';
+
+                // Recent purchases list
+                const recentCompras = allCompras.slice(-5).reverse();
+                document.getElementById('recent-compras').innerHTML = recentCompras.length
+                    ? recentCompras.map(c => `
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:0.75rem 0;border-bottom:1px solid var(--border)">
+            <div>
+              <div class="fw-bold" style="font-size:0.875rem">Compra #${c.id}</div>
+              <div class="text-muted" style="font-size:0.78rem">${Format.datetime(c.fechaDeCompra)} • ${c.cantidad} boleto(s)</div>
+            </div>
+            <span class="price-tag">${Format.currency(c.compraTotal)}</span>
+          </div>
+        `).join('')
+                    : '<div class="empty-state"><div class="empty-icon">📭</div><p>No hay compras</p></div>';
+
+            } catch (err) {
+                Toast.error('Error al cargar estadísticas: ' + err.message);
+            }
+        }
+
+        // ---------- Eventos CRUD ----------
+        async function loadEventos() {
+            document.getElementById('eventos-table').innerHTML = '<div class="empty-state"><div class="empty-icon">🔄</div><p>Cargando...</p></div>';
+            try {
+                allEventos = await API.eventos.getAll() || [];
+                renderEventosTable(allEventos);
+            } catch (err) {
+                Toast.error('Error al cargar eventos: ' + err.message);
+            }
+        }
+
+        function renderEventosTable(data) {
+            if (!data.length) {
+                document.getElementById('eventos-table').innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><p>No hay eventos creados. ¡Crea el primero!</p></div>';
+                return;
+            }
+            const rows = data.map(ev => {
+                const isFuture = new Date(ev.fechaEvento) > new Date();
+                return `<tr>
+      <td data-label="ID">#${ev.id}</td>
+      <td data-label="Nombre"><strong>${ev.nombreEvento}</strong></td>
+      <td data-label="Fecha">${Format.datetime(ev.fechaEvento)}</td>
+      <td data-label="Capacidad">${ev.capacidadMaxima?.toLocaleString()}</td>
+      <td data-label="Estado"><span class="badge ${isFuture ? 'badge-success' : 'badge-gray'}">${isFuture ? '✓ Próximo' : '✕ Pasado'}</span></td>
+      <td data-label="Acciones" class="actions-cell">
+        <button class="btn btn-sm btn-secondary" onclick='openEditEvento(${JSON.stringify(ev)})'>✏️ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteEvento(${ev.id}, '${ev.nombreEvento.replace(/'/g, "\\'")}')">🗑️ Eliminar</button>
+      </td>
+    </tr>`;
+            }).join('');
+
+            document.getElementById('eventos-table').innerHTML = `
+    <table class="data-table">
+      <thead><tr><th>ID</th><th>Nombre</th><th>Fecha</th><th>Capacidad</th><th>Estado</th><th>Acciones</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+        }
+
+        function filterEventos() {
+            const q = document.getElementById('evento-search').value.toLowerCase();
+            const filtered = allEventos.filter(ev => ev.nombreEvento?.toLowerCase().includes(q));
+            renderEventosTable(filtered);
+        }
+
+        function openCreateEvento() {
+            document.getElementById('modal-evento-title').textContent = 'Nuevo Evento';
+            document.getElementById('evento-id').value = '';
+            document.getElementById('form-evento').reset();
+            Validate.clearErrors();
+            Modal.open('modal-evento');
+        }
+
+        function openEditEvento(ev) {
+            document.getElementById('modal-evento-title').textContent = 'Editar Evento';
+            document.getElementById('evento-id').value = ev.id;
+            document.getElementById('evt-nombre').value = ev.nombreEvento || '';
+            // Format for datetime-local input
+            if (ev.fechaEvento) {
+                const d = new Date(ev.fechaEvento);
+                d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+                document.getElementById('evt-fecha').value = d.toISOString().slice(0, 16);
+            }
+            document.getElementById('evt-capacidad').value = ev.capacidadMaxima || '';
+            Validate.clearErrors();
+            Modal.open('modal-evento');
+        }
+
+        async function saveEvento() {
+            Validate.clearErrors();
+            const nombre = document.getElementById('evt-nombre').value.trim();
+            const fechaStr = document.getElementById('evt-fecha').value;
+            const capacidad = document.getElementById('evt-capacidad').value;
+            const id = document.getElementById('evento-id').value;
+
+            const errors = Validate.form({
+                'evt-nombre': {
+                    value: nombre, checks: [
+                        { fn: v => Validate.required(v), msg: 'El nombre es requerido' }
+                    ]
+                },
+                'evt-fecha': {
+                    value: fechaStr, checks: [
+                        { fn: v => Validate.required(v), msg: 'La fecha es requerida' },
+                        { fn: v => Validate.futureDate(v), msg: 'La fecha debe ser futura' }
+                    ]
+                },
+                'evt-capacidad': {
+                    value: capacidad, checks: [
+                        { fn: v => Validate.required(v), msg: 'La capacidad es requerida' },
+                        { fn: v => Validate.range(v, 1, 10000), msg: 'La capacidad debe estar entre 1 y 10,000' }
+                    ]
+                }
+            });
+
+            if (Object.keys(errors).length) { Validate.showErrors(errors); return; }
+
+            // Check uniqueness for create
+            if (!id) {
+                const exists = allEventos.some(ev => ev.nombreEvento?.toLowerCase() === nombre.toLowerCase());
+                if (exists) {
+                    Validate.showErrors({ 'evt-nombre': 'Ya existe un evento con ese nombre' });
+                    return;
+                }
+            }
+
+            const btn = document.getElementById('btn-save-evento');
+            const spinner = document.getElementById('save-evento-spinner');
+            btn.disabled = true; spinner.style.display = 'inline';
+
+            try {
+                const payload = {
+                    nombreEvento: nombre,
+                    fechaEvento: Format.toISO(fechaStr),
+                    capacidadMaxima: parseInt(capacidad)
+                };
+
+                if (id) {
+                    await API.eventos.update(id, payload);
+                    Toast.success('Evento actualizado exitosamente');
+                } else {
+                    await API.eventos.create(payload);
+                    Toast.success('Evento creado exitosamente');
+                }
+
+                Modal.close('modal-evento');
+                await loadEventos();
+            } catch (err) {
+                Toast.error('Error: ' + err.message);
+            } finally {
+                btn.disabled = false; spinner.style.display = 'none';
+            }
+        }
+
+        async function deleteEvento(id, nombre) {
+            const ok = await confirmDialog(`¿Eliminar el evento "<strong>${nombre}</strong>"? Esta acción no se puede deshacer.`);
+            if (!ok) return;
+            Loader.show();
+            try {
+                await API.eventos.delete(id);
+                Toast.success('Evento eliminado');
+                await loadEventos();
+            } catch (err) {
+                Toast.error('Error al eliminar: ' + err.message);
+            } finally {
+                Loader.hide();
+            }
+        }
+
+        // ---------- Tipos de Boleto CRUD ----------
+        async function loadTipos() {
+            document.getElementById('tipoboletos-table').innerHTML = '<div class="empty-state"><div class="empty-icon">🔄</div><p>Cargando...</p></div>';
+            try {
+                const [tipos, eventos] = await Promise.all([
+                    API.tipoBoletos.getAll(),
+                    API.eventos.getAll()
+                ]);
+                allTipos = tipos || [];
+                allEventos = eventos || [];
+
+                // Populate evento filter dropdown
+                const filterSel = document.getElementById('tipo-evento-filter');
+                filterSel.innerHTML = '<option value="">Todos los eventos</option>' +
+                    allEventos.map(ev => `<option value="${ev.id}">${ev.nombreEvento}</option>`).join('');
+
+                // Populate modal event dropdown
+                const modalSel = document.getElementById('tipo-evento-id');
+                modalSel.innerHTML = '<option value="">Selecciona un evento...</option>' +
+                    allEventos.map(ev => `<option value="${ev.id}">${ev.nombreEvento}</option>`).join('');
+
+                renderTiposTable(allTipos);
+            } catch (err) {
+                Toast.error('Error al cargar tipos de boletos: ' + err.message);
+            }
+        }
+
+        function renderTiposTable(data) {
+            if (!data.length) {
+                document.getElementById('tipoboletos-table').innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><p>No hay tipos de boletos. ¡Crea el primero!</p></div>';
+                return;
+            }
+            const rows = data.map(t => {
+                const evento = allEventos.find(ev => ev.id === t.eventoId || ev.id === t.evento?.id);
+                const disponible = t.boletosDisponibles > 0;
+                return `<tr>
+      <td data-label="ID">#${t.id}</td>
+      <td data-label="Nombre"><strong>${t.nombreTipo}</strong></td>
+      <td data-label="Evento">${evento ? evento.nombreEvento : (t.eventoId || '-')}</td>
+      <td data-label="Precio"><span class="price-tag">${Format.currency(t.precio)}</span></td>
+      <td data-label="Disponibles">
+        <span class="badge ${disponible ? 'badge-success' : 'badge-danger'}">
+          ${t.boletosDisponibles} ${disponible ? '✓' : '✕ Agotado'}
+        </span>
+      </td>
+      <td data-label="Acciones" class="actions-cell">
+        <button class="btn btn-sm btn-secondary" onclick='openEditTipo(${JSON.stringify(t)})'>✏️ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteTipo(${t.id}, '${t.nombreTipo.replace(/'/g, "\\'")}')">🗑️ Eliminar</button>
+      </td>
+    </tr>`;
+            }).join('');
+
+            document.getElementById('tipoboletos-table').innerHTML = `
+    <table class="data-table">
+      <thead><tr><th>ID</th><th>Nombre</th><th>Evento</th><th>Precio</th><th>Disponibles</th><th>Acciones</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+        }
+
+        function filterTipos() {
+            const q = document.getElementById('tipo-search').value.toLowerCase();
+            const evId = document.getElementById('tipo-evento-filter').value;
+            let filtered = allTipos.filter(t => {
+                const matchesQ = t.nombreTipo?.toLowerCase().includes(q);
+                const matchesEv = !evId || String(t.eventoId) === evId || String(t.evento?.id) === evId;
+                return matchesQ && matchesEv;
+            });
+            renderTiposTable(filtered);
+        }
+
+        function openCreateTipo() {
+            document.getElementById('modal-tipo-title').textContent = 'Nuevo Tipo de Boleto';
+            document.getElementById('tipo-id').value = '';
+            document.getElementById('form-tipo').reset();
+            document.getElementById('tipo-evento-group').style.display = 'block';
+            Validate.clearErrors();
+            // Refresh event options
+            const sel = document.getElementById('tipo-evento-id');
+            sel.innerHTML = '<option value="">Selecciona un evento...</option>' +
+                allEventos.map(ev => `<option value="${ev.id}">${ev.nombreEvento}</option>`).join('');
+            Modal.open('modal-tipo');
+        }
+
+        function openEditTipo(t) {
+            document.getElementById('modal-tipo-title').textContent = 'Editar Tipo de Boleto';
+            document.getElementById('tipo-id').value = t.id;
+            document.getElementById('tipo-nombre').value = t.nombreTipo || '';
+            document.getElementById('tipo-precio').value = t.precio || '';
+            document.getElementById('tipo-disponibles').value = t.boletosDisponibles || '';
+            document.getElementById('tipo-evento-group').style.display = 'none'; // eventoId not editable
+            Validate.clearErrors();
+            Modal.open('modal-tipo');
+        }
+
+        async function saveTipo() {
+            Validate.clearErrors();
+            const id = document.getElementById('tipo-id').value;
+            const nombre = document.getElementById('tipo-nombre').value.trim();
+            const precio = document.getElementById('tipo-precio').value;
+            const disponibles = document.getElementById('tipo-disponibles').value;
+            const eventoId = document.getElementById('tipo-evento-id').value;
+
+            const rules = {
+                'tipo-nombre': {
+                    value: nombre, checks: [
+                        { fn: v => Validate.required(v), msg: 'El nombre es requerido' }
+                    ]
+                },
+                'tipo-precio': {
+                    value: precio, checks: [
+                        { fn: v => Validate.required(v), msg: 'El precio es requerido' },
+                        { fn: v => Validate.positive(v), msg: 'El precio debe ser mayor a 0' }
+                    ]
+                },
+                'tipo-disponibles': {
+                    value: disponibles, checks: [
+                        { fn: v => Validate.required(v), msg: 'La cantidad es requerida' },
+                        { fn: v => parseInt(v) >= 1, msg: 'Debe haber al menos 1 boleto disponible' }
+                    ]
+                }
+            };
+
+            if (!id) {
+                rules['tipo-evento-id'] = {
+                    value: eventoId, checks: [
+                        { fn: v => Validate.required(v), msg: 'Selecciona un evento' }
+                    ]
+                };
+            }
+
+            const errors = Validate.form(rules);
+            if (Object.keys(errors).length) { Validate.showErrors(errors); return; }
+
+            const btn = document.getElementById('btn-save-tipo');
+            const spinner = document.getElementById('save-tipo-spinner');
+            btn.disabled = true; spinner.style.display = 'inline';
+
+            try {
+                if (id) {
+                    await API.tipoBoletos.update(id, {
+                        nombreTipo: nombre,
+                        precio: parseFloat(precio),
+                        boletosDisponibles: parseInt(disponibles)
+                    });
+                    Toast.success('Tipo de boleto actualizado');
+                } else {
+                    await API.tipoBoletos.create({
+                        nombreTipo: nombre,
+                        precio: parseFloat(precio),
+                        boletosDisponibles: parseInt(disponibles),
+                        eventoId: parseInt(eventoId)
+                    });
+                    Toast.success('Tipo de boleto creado exitosamente');
+                }
+
+                Modal.close('modal-tipo');
+                await loadTipos();
+            } catch (err) {
+                Toast.error('Error: ' + err.message);
+            } finally {
+                btn.disabled = false; spinner.style.display = 'none';
+            }
+        }
+
+        async function deleteTipo(id, nombre) {
+            const ok = await confirmDialog(`¿Eliminar el tipo de boleto "<strong>${nombre}</strong>"?`);
+            if (!ok) return;
+            Loader.show();
+            try {
+                await API.tipoBoletos.delete(id);
+                Toast.success('Tipo de boleto eliminado');
+                await loadTipos();
+            } catch (err) {
+                Toast.error('Error: ' + err.message);
+            } finally {
+                Loader.hide();
+            }
+        }
+
+        // ---------- Compras ----------
+        async function loadCompras() {
+            document.getElementById('compras-table').innerHTML = '<div class="empty-state"><div class="empty-icon">🔄</div><p>Cargando...</p></div>';
+            try {
+                const [compras, tipos] = await Promise.all([
+                    API.compras.getAll(),
+                    API.tipoBoletos.getAll()
+                ]);
+                allCompras = compras || [];
+                allTipos = tipos || [];
+                renderComprasTable(allCompras);
+            } catch (err) {
+                Toast.error('Error al cargar compras: ' + err.message);
+            }
+        }
+
+        function renderComprasTable(data) {
+            if (!data.length) {
+                document.getElementById('compras-table').innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><p>No hay compras registradas</p></div>';
+                return;
+            }
+            const rows = data.map(c => {
+                const tipo = allTipos.find(t => t.id === c.tipoBoletoId || t.id === c.tipoBoleto?.id);
+                return `<tr>
+      <td data-label="ID">#${c.id}</td>
+      <td data-label="Tipo de Boleto">${tipo ? `<strong>${tipo.nombreTipo}</strong>` : `ID ${c.tipoBoletoId || '-'}`}</td>
+      <td data-label="Cantidad"><span class="badge badge-primary">${c.cantidad}</span></td>
+      <td data-label="Total"><span class="price-tag">${Format.currency(c.compraTotal)}</span></td>
+      <td data-label="Fecha">${Format.datetime(c.fechaDeCompra)}</td>
+    </tr>`;
+            }).join('');
+
+            document.getElementById('compras-table').innerHTML = `
+    <table class="data-table">
+      <thead><tr><th>ID</th><th>Tipo de Boleto</th><th>Cantidad</th><th>Total</th><th>Fecha</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+        }
+
+        function filterCompras() {
+            const q = document.getElementById('compra-search').value.toLowerCase();
+            const desde = document.getElementById('compra-desde').value;
+            const hasta = document.getElementById('compra-hasta').value;
+
+            let filtered = allCompras.filter(c => {
+                const tipo = allTipos.find(t => t.id === c.tipoBoletoId);
+                const matchQ = !q ||
+                    String(c.id).includes(q) ||
+                    (tipo && tipo.nombreTipo.toLowerCase().includes(q)) ||
+                    Format.currency(c.compraTotal).includes(q);
+                const fecha = new Date(c.fechaDeCompra);
+                const matchDesde = !desde || fecha >= new Date(desde);
+                const matchHasta = !hasta || fecha <= new Date(hasta + 'T23:59:59');
+                return matchQ && matchDesde && matchHasta;
+            });
+            renderComprasTable(filtered);
+        }
+
+        function clearCompraFilter() {
+            document.getElementById('compra-search').value = '';
+            document.getElementById('compra-desde').value = '';
+            document.getElementById('compra-hasta').value = '';
+            renderComprasTable(allCompras);
+        }
+
+        // Close modals on backdrop click
+        document.querySelectorAll('.modal').forEach(m => {
+            m.addEventListener('click', e => { if (e.target === m) Modal.closeAll(); });
+        });
+    </script>
+</body>
+
+</html>

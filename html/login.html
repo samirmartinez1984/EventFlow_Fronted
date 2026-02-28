@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Iniciar Sesión | EventFlow</title>
+  <meta name="description" content="Accede a tu cuenta en EventFlow, la plataforma de gestión de boletos para eventos."/>
+  <link rel="stylesheet" href="../css/styles.css"/>
+</head>
+<body>
+
+<div class="auth-page">
+  <!-- Left branding panel -->
+  <div class="auth-left">
+    <div class="auth-brand">
+      <span class="auth-brand-icon">🎟️</span>
+      <span class="auth-brand-name">EventFlow</span>
+    </div>
+    <p class="auth-tagline">La plataforma definitiva para gestionar y vender boletos de tus eventos favoritos.</p>
+    <ul class="auth-features">
+      <li>Gestión completa de eventos</li>
+      <li>Venta de boletos en línea</li>
+      <li>Panel de administración avanzado</li>
+      <li>Historial de compras en tiempo real</li>
+    </ul>
+  </div>
+
+  <!-- Right form panel -->
+  <div class="auth-right">
+    <h1 class="auth-title">Bienvenido 👋</h1>
+    <p class="auth-subtitle">Ingresa tus credenciales para continuar</p>
+
+    <form id="login-form" novalidate>
+      <div class="form-group">
+        <label class="form-label" for="correo">Correo electrónico <span class="required">*</span></label>
+        <input class="form-input" type="email" id="correo" name="correo"
+               placeholder="tu@correo.com" autocomplete="email" required/>
+        <span class="field-error" id="correo-error"></span>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="clave">Contraseña <span class="required">*</span></label>
+        <div style="position:relative">
+          <input class="form-input" type="password" id="clave" name="clave"
+                 placeholder="Tu contraseña" autocomplete="current-password" required
+                 style="padding-right:3rem"/>
+          <button type="button" id="toggle-pw" aria-label="Mostrar contraseña"
+            style="position:absolute;right:0.75rem;top:50%;transform:translateY(-50%);background:none;border:none;font-size:1.1rem;cursor:pointer;color:var(--gray-500)">👁</button>
+        </div>
+        <span class="field-error" id="clave-error"></span>
+      </div>
+
+      <div id="login-error" class="alert alert-error" style="display:none"></div>
+
+      <button class="btn btn-primary btn-full btn-lg" type="submit" id="login-btn">
+        <span id="login-spinner" style="display:none">⏳</span>
+        Iniciar Sesión
+      </button>
+    </form>
+
+    <div class="auth-footer-link">
+      ¿No tienes cuenta? <a href="register.html">Regístrate aquí</a>
+    </div>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+// Redirect if already logged in
+if (Auth.isLoggedIn() && !Auth.isTokenExpired()) {
+  const role = Auth.getRole();
+  window.location.href = role === 'ADMIN' ? 'admin.html' : 'client.html';
+}
+
+// Toggle password visibility
+document.getElementById('toggle-pw').addEventListener('click', () => {
+  const input = document.getElementById('clave');
+  const btn = document.getElementById('toggle-pw');
+  input.type = input.type === 'password' ? 'text' : 'password';
+  btn.textContent = input.type === 'password' ? '👁' : '🙈';
+});
+
+// Real-time validation
+document.getElementById('correo').addEventListener('input', function() {
+  const errEl = document.getElementById('correo-error');
+  if (!this.value) { errEl.textContent = ''; this.classList.remove('invalid'); return; }
+  if (!Validate.email(this.value)) {
+    errEl.textContent = 'Ingresa un correo válido';
+    this.classList.add('invalid');
+  } else {
+    errEl.textContent = '';
+    this.classList.remove('invalid');
+  }
+});
+
+// Login form submit
+document.getElementById('login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  Validate.clearErrors();
+  const errorDiv = document.getElementById('login-error');
+  errorDiv.style.display = 'none';
+
+  const correo = document.getElementById('correo').value.trim();
+  const clave = document.getElementById('clave').value;
+
+  // Client-side validation
+  const errors = Validate.form({
+    correo: { value: correo, checks: [
+      { fn: v => Validate.required(v), msg: 'El correo es requerido' },
+      { fn: v => Validate.email(v), msg: 'Ingresa un correo válido' }
+    ]},
+    clave: { value: clave, checks: [
+      { fn: v => Validate.required(v), msg: 'La contraseña es requerida' },
+      { fn: v => Validate.minLen(v, 4), msg: 'Mínimo 4 caracteres' }
+    ]}
+  });
+
+  if (Object.keys(errors).length > 0) {
+    Validate.showErrors(errors);
+    return;
+  }
+
+  const btn = document.getElementById('login-btn');
+  const spinner = document.getElementById('login-spinner');
+  btn.disabled = true;
+  spinner.style.display = 'inline';
+
+  try {
+    const data = await API.auth.login(correo, clave);
+
+    if (!data || !data.token) throw new Error('Respuesta inválida del servidor');
+
+    Auth.setToken(data.token);
+
+    // Extract user info from response or token
+    let userInfo = {
+      correo,
+      rol: data.rol || data.role || '',
+      nombre: data.nombre || data.nombres || data.name || correo.split('@')[0]
+    };
+
+    // Try to decode from JWT
+    const decoded = Auth.decodeToken(data.token);
+    if (decoded) {
+      userInfo.rol = userInfo.rol || decoded.rol || decoded.role || decoded.authorities || 'CLIENTE';
+      userInfo.nombre = userInfo.nombre || decoded.sub || correo;
+      if (typeof userInfo.rol === 'object') {
+        // Spring Security authorities usually an array
+        const arr = Array.isArray(userInfo.rol) ? userInfo.rol : Object.keys(userInfo.rol);
+        userInfo.rol = arr.some(r => String(r).includes('ADMIN')) ? 'ADMIN' : 'CLIENTE';
+      }
+    }
+
+    // Also check response body for rol
+    if (data.rol) userInfo.rol = data.rol;
+    if (data.role) userInfo.rol = data.role;
+
+    Auth.setUser(userInfo);
+    Toast.success(`¡Bienvenido, ${userInfo.nombre}!`);
+
+    setTimeout(() => {
+      window.location.href = userInfo.rol === 'ADMIN' ? 'admin.html' : 'client.html';
+    }, 600);
+
+  } catch (err) {
+    errorDiv.textContent = err.message || 'Credenciales incorrectas. Intenta de nuevo.';
+    errorDiv.style.display = 'flex';
+  } finally {
+    btn.disabled = false;
+    spinner.style.display = 'none';
+  }
+});
+</script>
+</body>
+</html>
